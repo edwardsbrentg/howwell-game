@@ -1,8 +1,8 @@
 export interface Question {
-  id: string
+  id: string;
   /** "{name}" is replaced with the subject's name */
-  text: string
-  spicy: boolean
+  text: string;
+  spicy: boolean;
 }
 
 // Add new questions to the END of a list: ids are based on position.
@@ -67,63 +67,44 @@ const everyone = [
   "What fashion choice does {name} most regret?",
   "What skill would {name} love to learn?",
   "What is at the top of {name}'s bucket list?",
-]
-
-const couplesOnly = [
-  'Where did {name} and their partner first meet?',
-  "What was {name}'s first impression of their partner?",
-  'What did {name} wear, or eat, on their first date together?',
-  'What does {name} think is their partner\'s best feature?',
-  "What is {name}'s favorite memory as a couple?",
-  "What habit of their partner's drives {name} a little crazy?",
-  'Who does {name} think said "I love you" first?',
-  'Who does {name} think is the better cook?',
-  'Who does {name} think wins most arguments?',
-  'What is {name}\'s love language?',
-  "What would {name}'s perfect date night look like?",
-  'What gift from their partner does {name} treasure most?',
-  'What song reminds {name} of their relationship?',
-  'Where would {name} most like to retire together?',
-  'What small thing can their partner do to make {name}\'s day?',
-]
+];
 
 const friendsOnly = [
-  'How does {name} remember meeting the group?',
-  'Which friend would {name} call at 3 a.m.?',
-  'Which friend does {name} think is most likely to become famous?',
+  "How does {name} remember meeting the group?",
+  "Which friend would {name} call at 3 a.m.?",
+  "Which friend does {name} think is most likely to become famous?",
   "What is {name}'s role in the friend group?",
-  'What is {name} most likely to do at a party?',
+  "What is {name} most likely to do at a party?",
   "What is {name}'s favorite memory with friends?",
-  'What would {name} be most likely to get arrested for?',
-  'What reality show would {name} do best on?',
-  'What excuse does {name} use to get out of plans?',
-  'What topic could {name} talk about for hours?',
-]
+  "What would {name} be most likely to get arrested for?",
+  "What reality show would {name} do best on?",
+  "What excuse does {name} use to get out of plans?",
+  "What topic could {name} talk about for hours?",
+];
 
 const spicyEveryone = [
   "What is {name}'s most embarrassing moment?",
-  'Who was {name}\'s first kiss?',
+  "Who was {name}'s first kiss?",
   "What was {name}'s worst date ever?",
-  'What is the most rebellious thing {name} did as a teenager?',
-  'Has {name} ever gone skinny dipping, and where?',
+  "What is the most rebellious thing {name} did as a teenager?",
+  "Has {name} ever gone skinny dipping, and where?",
   "What is {name}'s biggest turn-off?",
-  'Which celebrity would {name} most like to kiss?',
-]
+  "Which celebrity would {name} most like to kiss?",
+];
 
-const spicyCouples = [
-  'What outfit does {name} find most attractive on their partner?',
+const spicyRomance = [
+  "What outfit does {name} find most attractive on someone?",
   "Where is {name}'s favorite place to be kissed?",
-  'Where is the most daring place {name} has made out?',
-  'What instantly puts {name} in the mood for romance?',
-]
+  "Where is the most daring place {name} has made out?",
+  "What instantly puts {name} in the mood for romance?",
+];
 
 const build = (prefix: string, texts: string[], spicy = false) =>
-  texts.map((text, i): Question => ({ id: `${prefix}${i}`, text, spicy }))
+  texts.map((text, i): Question => ({ id: `${prefix}${i}`, text, spicy }));
 
 export const questions: Question[] = [
-  ...build('a', everyone),
-  ...build('c', couplesOnly),
-  ...build('f', friendsOnly),
-  ...build('sa', spicyEveryone, true),
-  ...build('sc', spicyCouples, true),
-]
+  ...build("a", everyone),
+  ...build("f", friendsOnly),
+  ...build("sa", spicyEveryone, true),
+  ...build("sc", spicyRomance, true),
+];
