@@ -1,0 +1,55 @@
+import { useState } from 'react'
+import { buildDeck } from './game/deck'
+import type { Action } from './game/reducer'
+import { loadSeen } from './hooks'
+
+const MAX_PLAYERS = 8
+
+export function Setup({ dispatch }: { dispatch: (a: Action) => void }) {
+  const [names, setNames] = useState(['', ''])
+  const [rounds, setRounds] = useState(5)
+
+  const start = () =>
+    dispatch({
+      type: 'start',
+      names: names.map((n, i) => n.trim() || `Player ${i + 1}`),
+      deck: buildDeck(loadSeen()),
+      rounds,
+    })
+
+  const choice = (selected: boolean, label: string, onClick: () => void) => (
+    <button key={label} className={selected ? 'selected' : ''} aria-pressed={selected} onClick={onClick}>
+      {label}
+    </button>
+  )
+
+  return (
+    <>
+      <h1>How Well Do We Know Each Other?</h1>
+      <div className="row">
+        {names.map((name, i) => (
+          <input
+            key={i}
+            type="text"
+            maxLength={16}
+            placeholder={`Player ${i + 1}`}
+            aria-label={`Player ${i + 1} name`}
+            value={name}
+            onChange={(e) => setNames(names.map((n, j) => (j === i ? e.target.value : n)))}
+          />
+        ))}
+      </div>
+      <div className="row">
+        {names.length < MAX_PLAYERS && <button onClick={() => setNames([...names, ''])}>+ Player</button>}
+        {names.length > 2 && <button onClick={() => setNames(names.slice(0, -1))}>− Player</button>}
+      </div>
+      <div className="row">
+        <span>Questions per player:</span>
+        {[3, 5, 7].map((n) => choice(rounds === n, String(n), () => setRounds(n)))}
+      </div>
+      <button className="primary" autoFocus onClick={start}>
+        Start game
+      </button>
+    </>
+  )
+}
