@@ -77,6 +77,22 @@ export function Setup({ dispatch }: { dispatch: (a: Action) => void }) {
           choice(rounds === n, String(n), () => setRounds(n)),
         )}
       </div>
+      <div className="row">
+        <span>Custom:</span>
+        <button
+          aria-label="Fewer questions"
+          onClick={() => setRounds(Math.max(1, rounds - 1))}
+        >
+          −
+        </button>
+        <strong aria-live="polite">{rounds}</strong>
+        <button
+          aria-label="More questions"
+          onClick={() => setRounds(Math.min(20, rounds + 1))}
+        >
+          +
+        </button>
+      </div>
       <button className="primary" autoFocus onClick={start}>
         Start game
       </button>
