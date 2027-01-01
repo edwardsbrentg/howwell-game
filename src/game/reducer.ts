@@ -17,10 +17,14 @@ export interface GameState {
   totalTurns: number
   /** playerId -> was their guess correct? */
   marks: Record<string, boolean>
+  gameId: string
+  /** Sent from the subject's phone; empty when using paper. */
+  answer: string
 }
 
 export type Action =
-  | { type: 'start'; names: string[]; deck: Question[]; rounds: number }
+  | { type: 'start'; gameId: string; names: string[]; deck: Question[]; rounds: number }
+  | { type: 'answer'; turnKey: string; text: string }
   | { type: 'reveal' }
   | { type: 'skip' }
   | { type: 'mark'; playerId: string; correct: boolean }
@@ -36,8 +40,12 @@ export const initialState: GameState = {
   turn: 0,
   totalTurns: 0,
   marks: {},
+  gameId: '',
+  answer: '',
 }
 
+/** Identifies the question on screen, so late answers can't land on another one. */
+export const turnKeyOf = (s: GameState) => `${s.gameId}-${s.turn}-${s.card}`
 export const subjectOf = (s: GameState) => s.players[s.turn % s.players.length]
 export const guessersOf = (s: GameState) => s.players.filter((p) => p.id !== subjectOf(s).id)
 
@@ -50,12 +58,19 @@ export function reducer(state: GameState, action: Action): GameState {
         players: action.names.map((name, i) => ({ id: `p${i}`, name, score: 0 })),
         deck: action.deck,
         totalTurns: action.names.length * action.rounds,
+        gameId: action.gameId,
       }
+    case 'answer':
+      return state.phase === 'answering' &&
+        action.turnKey === turnKeyOf(state) &&
+        action.text !== state.answer
+        ? { ...state, answer: action.text }
+        : state
     case 'reveal':
       return state.phase === 'answering' ? { ...state, phase: 'marking' } : state
     case 'skip':
       return state.phase === 'answering'
-        ? { ...state, card: (state.card + 1) % state.deck.length }
+        ? { ...state, card: (state.card + 1) % state.deck.length, answer: '' }
         : state
     case 'mark':
       return state.phase === 'marking'
@@ -72,6 +87,7 @@ export function reducer(state: GameState, action: Action): GameState {
         card: (state.card + 1) % state.deck.length,
         turn,
         marks: {},
+        answer: '',
       }
     }
     case 'end':

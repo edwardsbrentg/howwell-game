@@ -17,3 +17,4 @@ button:focus, input:focus { outline: 4px solid #082f2e; outline-offset: 3px; }
 .muted { opacity: .75; }
 .name { min-width: 8em; text-align: right; }
 .scores { display: flex; flex-wrap: wrap; justify-content: center; gap: 2rem; list-style: none; padding: 0; margin: 0; }
+.answer { font-size: 2rem; font-weight: 700; overflow-wrap: anywhere; }

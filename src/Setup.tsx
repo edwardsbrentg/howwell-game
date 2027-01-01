@@ -12,6 +12,7 @@ export function Setup({ dispatch }: { dispatch: (a: Action) => void }) {
   const start = () =>
     dispatch({
       type: 'start',
+      gameId: String(Date.now()),
       names: names.map((n, i) => n.trim() || `Player ${i + 1}`),
       deck: buildDeck(loadSeen()),
       rounds,

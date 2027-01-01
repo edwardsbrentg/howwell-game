@@ -1,6 +1,22 @@
+import { QRCodeSVG } from 'qrcode.react'
 import { guessersOf, subjectOf, type Action, type GameState } from './game/reducer'
 import { useArrowNavigation, useGame } from './hooks'
+import { questionText, useHostRoom } from './room'
 import { Setup } from './Setup'
+
+function Join({ code }: { code: string }) {
+  const url = `${location.origin}/?room=${code}`
+  return (
+    <div className="row">
+      <QRCodeSVG value={url} size={140} marginSize={2} />
+      <p>
+        Scan to answer on your phone
+        <br />
+        <small>{url}</small>
+      </p>
+    </div>
+  )
+}
 
 type Props = { state: GameState; dispatch: (a: Action) => void }
 
@@ -17,7 +33,7 @@ function Scores({ state }: { state: GameState }) {
   )
 }
 
-function Round({ state, dispatch }: Props) {
+function Round({ state, dispatch, room }: Props & { room: ReturnType<typeof useHostRoom> }) {
   const subject = subjectOf(state)
   const guessers = guessersOf(state)
   const answering = state.phase === 'answering'
@@ -27,21 +43,33 @@ function Round({ state, dispatch }: Props) {
       <p className="muted">
         Question {state.turn + 1} of {state.totalTurns} · All about <strong>{subject.name}</strong>
       </p>
-      <h2>{state.deck[state.card].text.replaceAll('{name}', () => subject.name)}</h2>
+      <h2>{questionText(state)}</h2>
 
       {answering ? (
         <>
-          <p>{subject.name}, secretly write your answer. Everyone else, get ready to guess!</p>
+          <p role="status">
+            {state.answer
+              ? `${subject.name}'s answer is in! Everyone else, say your guesses.`
+              : `${subject.name}, answer on your phone or on paper.`}
+          </p>
+          {room.online && <Join code={room.code} />}
           <div className="row">
             <button key="reveal" className="primary" autoFocus onClick={() => dispatch({ type: 'reveal' })}>
-              Answer is written
+              {state.answer ? 'Reveal answer' : 'Answered on paper'}
             </button>
             <button onClick={() => dispatch({ type: 'skip' })}>Skip question</button>
           </div>
         </>
       ) : (
         <>
-          <p>Say your guesses, then {subject.name} reveals the answer. Who got it?</p>
+          {state.answer ? (
+            <>
+              <p className="answer">{state.answer}</p>
+              <p>Who got it?</p>
+            </>
+          ) : (
+            <p>Say your guesses, then {subject.name} reveals the answer. Who got it?</p>
+          )}
           {guessers.map((p, i) => (
             <div className="row" key={p.id}>
               <span className="name">{p.name}</span>
@@ -97,12 +125,13 @@ function Results({ state, dispatch }: Props) {
 export default function Game() {
   const [state, dispatch] = useGame()
   useArrowNavigation()
+  const room = useHostRoom(state, dispatch)
 
   return (
     <main>
       {state.phase === 'setup' && <Setup dispatch={dispatch} />}
       {(state.phase === 'answering' || state.phase === 'marking') && (
-        <Round state={state} dispatch={dispatch} />
+        <Round state={state} dispatch={dispatch} room={room} />
       )}
       {state.phase === 'finished' && <Results state={state} dispatch={dispatch} />}
     </main>
