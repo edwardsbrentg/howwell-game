@@ -108,7 +108,6 @@ const spicyEveryone = [
   'Has {name} ever gone skinny dipping, and where?',
   "What is {name}'s biggest turn-off?",
   'Which celebrity would {name} most like to kiss?',
-  'What is the biggest lie {name} told to get out of trouble?',
 ]
 
 const spicyCouples = [
