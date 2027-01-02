@@ -2,12 +2,15 @@
 export interface Store {
   get(key: string): Promise<string | null>;
   set(key: string, value: string): Promise<void>;
+  /** Sets only if the key is unused, so two phones can't take one seat. */
+  add(key: string, value: string): Promise<boolean>;
 }
 
 interface Room {
   host: string;
   gameId: string;
   players: string[];
+  seat: number;
   turnKey: string;
   name: string;
   question: string;
@@ -38,14 +41,21 @@ export async function handle(
   const room: Room | null = saved ? JSON.parse(saved) : null;
   const answerKey = (turnKey: string) => `answer:${code}:${turnKey}`;
 
-  const joinKey = (gameId: string, player: string) =>
-    `joined:${code}:${gameId}:${player}`;
+  const seatKey = (gameId: string, seat: number) =>
+    `seat:${code}:${gameId}:${seat}`;
+  const readSeat = async (
+    gameId: string,
+    seat: number,
+  ): Promise<{ device: string; name: string } | null> =>
+    JSON.parse((await store.get(seatKey(gameId, seat))) ?? "null");
 
   // TV: publish the current question and collect the answer.
   if (request.method === "PUT") {
     const { host, gameId, players, lobby, turnKey, name, question, open } =
       body;
+    const seat = Number(body.seat);
     if (
+      !Number.isInteger(seat) ||
       !isText(gameId, 32) ||
       !Array.isArray(players) ||
       players.length > 8 ||
@@ -63,6 +73,7 @@ export async function handle(
       host,
       gameId,
       players,
+      seat,
       turnKey,
       name,
       question,
@@ -71,10 +82,10 @@ export async function handle(
     const value = JSON.stringify(next);
     if (value !== saved) await store.set(`room:${code}`, value);
     // Only look up who has joined while the TV is showing the lobby.
-    const joined: string[] = [];
+    const joined: (string | null)[] = [];
     if (lobby === true) {
-      for (const p of next.players) {
-        if (await store.get(joinKey(gameId, p))) joined.push(p);
+      for (let i = 0; i < next.players.length; i++) {
+        joined.push((await readSeat(gameId, i))?.name ?? null);
       }
     }
     return reply({ answer: await store.get(answerKey(turnKey)), joined });
@@ -85,12 +96,23 @@ export async function handle(
   // Phone: send an answer. It can be changed until the TV reveals it.
   if (request.method === "POST") {
     const { turnKey, answer, join } = body;
-    // Phone: claim a player name.
+    // Phone: take a seat, or rename the one it already has.
     if (join !== undefined) {
-      if (!isText(join, 32) || !room.players.includes(join))
-        return reply({ error: "Unknown player" }, 400);
-      await store.set(joinKey(room.gameId, join), "1");
-      return reply({ ok: true });
+      const { device } = body;
+      if (!isText(join, 16) || !join.trim() || !isText(device, 32) || !device)
+        return reply({ error: "Bad request" }, 400);
+      const value = JSON.stringify({ device, name: join.trim() });
+      for (let i = 0; i < room.players.length; i++) {
+        if ((await readSeat(room.gameId, i))?.device === device) {
+          await store.set(seatKey(room.gameId, i), value);
+          return reply({ seat: i });
+        }
+      }
+      for (let i = 0; i < room.players.length; i++) {
+        if (await store.add(seatKey(room.gameId, i), value))
+          return reply({ seat: i });
+      }
+      return reply({ error: "Game is full" }, 409);
     }
     if (!isText(answer, 200) || !answer.trim())
       return reply({ error: "Bad request" }, 400);
@@ -101,6 +123,6 @@ export async function handle(
   }
 
   // Phone: see the current question. Never includes the answer or host secret.
-  const { gameId, players, turnKey, name, question, open } = room;
-  return reply({ gameId, players, turnKey, name, question, open });
+  const { gameId, players, seat, turnKey, name, question, open } = room;
+  return reply({ gameId, players, seat, turnKey, name, question, open });
 }

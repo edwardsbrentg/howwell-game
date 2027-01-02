@@ -21,6 +21,8 @@ const store: Store = {
   set: async (key, value) => {
     await redis(["SET", key, value, "EX", TTL_SECONDS]);
   },
+  add: async (key, value) =>
+    (await redis(["SET", key, value, "EX", TTL_SECONDS, "NX"])) === "OK",
 };
 
 const route = async (request: Request) =>

@@ -13,7 +13,7 @@ export const POLL_MS = 2000;
 export const questionText = (s: GameState) =>
   s.deck[s.card].text.replaceAll("{name}", () => subjectOf(s).name);
 
-function randomString(length: number) {
+export function randomString(length: number) {
   const bytes = crypto.getRandomValues(new Uint8Array(length));
   return Array.from(bytes, (b) => LETTERS[b % LETTERS.length]).join("");
 }
@@ -38,7 +38,10 @@ function loadRoom(): { code: string; host: string } {
 export function useHostRoom(state: GameState, dispatch: (a: Action) => void) {
   const [{ code, host }] = useState(loadRoom);
   const [online, setOnline] = useState(false);
-  const [joined, setJoined] = useState<string[]>([]);
+  const [lobbyState, setLobbyState] = useState<{
+    gameId: string;
+    joined: (string | null)[];
+  }>({ gameId: "", joined: [] });
 
   const { usePhones, gameId } = state;
   const lobby = state.phase === "lobby";
@@ -48,6 +51,7 @@ export function useHostRoom(state: GameState, dispatch: (a: Action) => void) {
   const inRound = open || state.phase === "marking";
   const turnKey = turnKeyOf(state);
   const name = inRound ? subjectOf(state).name : "";
+  const seat = inRound ? state.turn % state.players.length : -1;
   const question = inRound ? questionText(state) : "";
 
   useEffect(() => {
@@ -65,6 +69,7 @@ export function useHostRoom(state: GameState, dispatch: (a: Action) => void) {
             gameId,
             players: JSON.parse(players),
             lobby,
+            seat,
             turnKey,
             name,
             question,
@@ -74,7 +79,10 @@ export function useHostRoom(state: GameState, dispatch: (a: Action) => void) {
         if (res.ok) {
           const { answer, joined } = await res.json();
           ok = true;
-          if (!stopped) setJoined(joined);
+          if (!stopped && lobby) {
+            setLobbyState({ gameId, joined });
+            dispatch({ type: "names", names: joined });
+          }
           if (!stopped && answer)
             dispatch({ type: "answer", turnKey, text: answer });
         }
@@ -98,6 +106,7 @@ export function useHostRoom(state: GameState, dispatch: (a: Action) => void) {
     gameId,
     players,
     lobby,
+    seat,
     turnKey,
     name,
     question,
@@ -105,5 +114,6 @@ export function useHostRoom(state: GameState, dispatch: (a: Action) => void) {
     dispatch,
   ]);
 
+  const joined = lobbyState.gameId === gameId ? lobbyState.joined : [];
   return { code, online, joined };
 }

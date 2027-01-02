@@ -8,6 +8,7 @@ function devRoomApi(): Plugin {
   const store: Store = {
     get: async (key) => data.get(key) ?? null,
     set: async (key, value) => void data.set(key, value),
+    add: async (key, value) => !data.has(key) && !!data.set(key, value),
   };
   return {
     name: "dev-room-api",

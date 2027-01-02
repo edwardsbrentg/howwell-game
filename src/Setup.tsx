@@ -14,7 +14,8 @@ export function Setup({ dispatch }: { dispatch: (a: Action) => void }) {
     // Phones identify players by name, so names must be unique.
     const unique: string[] = [];
     names.forEach((n, i) => {
-      const base = n.trim() || `Player ${i + 1}`;
+      // With phones, these are placeholders until players join.
+      const base = (!usePhones && n.trim()) || `Player ${i + 1}`;
       let name = base;
       for (let k = 2; unique.includes(name); k++) name = `${base} ${k}`;
       unique.push(name);
@@ -43,21 +44,25 @@ export function Setup({ dispatch }: { dispatch: (a: Action) => void }) {
   return (
     <>
       <h1>How Well Do We Know Each Other?</h1>
-      <div className="row">
-        {names.map((name, i) => (
-          <input
-            key={i}
-            type="text"
-            maxLength={16}
-            placeholder={`Player ${i + 1}`}
-            aria-label={`Player ${i + 1} name`}
-            value={name}
-            onChange={(e) =>
-              setNames(names.map((n, j) => (j === i ? e.target.value : n)))
-            }
-          />
-        ))}
-      </div>
+      {usePhones ? (
+        <p>Players: {names.length} (enter names on your phones)</p>
+      ) : (
+        <div className="row">
+          {names.map((name, i) => (
+            <input
+              key={i}
+              type="text"
+              maxLength={16}
+              placeholder={`Player ${i + 1}`}
+              aria-label={`Player ${i + 1} name`}
+              value={name}
+              onChange={(e) =>
+                setNames(names.map((n, j) => (j === i ? e.target.value : n)))
+              }
+            />
+          ))}
+        </div>
+      )}
       <div className="row">
         {names.length < MAX_PLAYERS && (
           <button onClick={() => setNames([...names, ""])}>+ Player</button>

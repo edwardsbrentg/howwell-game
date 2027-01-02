@@ -1,9 +1,10 @@
-import { useEffect, useState, type FormEvent } from "react";
-import { POLL_MS } from "./room";
+import { useEffect, useEffectEvent, useState, type FormEvent } from "react";
+import { POLL_MS, randomString } from "./room";
 
 interface View {
   gameId: string;
   players: string[];
+  seat: number;
   turnKey: string;
   name: string;
   question: string;
@@ -16,25 +17,58 @@ export function Phone({ code }: { code: string }) {
   const [draft, setDraft] = useState({ turnKey: "", text: "" });
   const [sent, setSent] = useState({ turnKey: "", text: "" });
   const [error, setError] = useState("");
-  const [me, setMe] = useState(
-    () => sessionStorage.getItem(`howwell.me.${code}`) ?? "",
+  const [device] = useState(() => {
+    const id = localStorage.getItem("howwell.device") ?? randomString(16);
+    localStorage.setItem("howwell.device", id);
+    return id;
+  });
+  const [name, setName] = useState(
+    () => localStorage.getItem("howwell.name") ?? "",
   );
+  // Which player this phone is, for one particular game.
+  const [mine, setMine] = useState<{ gameId: string; seat: number }>(() =>
+    JSON.parse(localStorage.getItem(`howwell.seat.${code}`) ?? "null") ?? {
+      gameId: "",
+      seat: -1,
+    },
+  );
+  const [editing, setEditing] = useState(false);
+  const [full, setFull] = useState("");
   const gameId = view?.gameId;
-  const known = view?.players?.includes(me) ?? false;
+  const seated = mine.gameId === gameId && mine.seat >= 0;
 
-  const choose = (player: string) => {
-    sessionStorage.setItem(`howwell.me.${code}`, player);
-    setMe(player);
+  const takeSeat = (game: string, seat: number) => {
+    const next = { gameId: game, seat };
+    localStorage.setItem(`howwell.seat.${code}`, JSON.stringify(next));
+    setMine(next);
   };
 
-  // Tell the TV who this phone is, and again whenever a new game starts.
+  const join = async (game: string, playerName: string) => {
+    try {
+      const res = await fetch("/api/room", {
+        method: "POST",
+        body: JSON.stringify({ code, device, join: playerName }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        localStorage.setItem("howwell.name", playerName);
+        takeSeat(game, data.seat);
+        setEditing(false);
+      } else if (res.status === 409) setFull(game);
+      else setError(data.error);
+    } catch {
+      setError("Could not join. Try again.");
+    }
+  };
+
+  // Rejoin automatically when the TV starts a new game.
+  const rejoin = useEffectEvent((game: string) => {
+    const saved = localStorage.getItem("howwell.name");
+    if (saved && mine.gameId !== game) join(game, saved);
+  });
   useEffect(() => {
-    if (!known) return;
-    fetch("/api/room", {
-      method: "POST",
-      body: JSON.stringify({ code, join: me }),
-    }).catch(() => {});
-  }, [code, me, gameId, known]);
+    if (gameId) rejoin(gameId);
+  }, [gameId]);
 
   useEffect(() => {
     let stopped = false;
@@ -61,12 +95,14 @@ export function Phone({ code }: { code: string }) {
     };
   }, [code]);
 
-  if (view?.players?.length && !known) {
+  // All seats are taken: let a returning player pick themselves.
+  if (view && !seated && full === view.gameId) {
     return (
       <main>
         <h1>Who are you?</h1>
-        {view.players.map((p) => (
-          <button key={p} onClick={() => choose(p)}>
+        <p>Everyone has joined. Tap your name to reconnect.</p>
+        {view.players.map((p, i) => (
+          <button key={p} onClick={() => takeSeat(view.gameId, i)}>
             {p}
           </button>
         ))}
@@ -74,19 +110,49 @@ export function Phone({ code }: { code: string }) {
     );
   }
 
-  if (!view?.open || view.name !== me) {
+  if (view?.players?.length && (!seated || editing)) {
     return (
       <main>
-        <h1>{known ? `Hi ${me}!` : `Room ${code}`}</h1>
+        <h1>What's your name?</h1>
+        <form
+          className="row"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setError("");
+            join(view.gameId, name.trim());
+          }}
+        >
+          <input
+            type="text"
+            maxLength={16}
+            aria-label="Your name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+          <button className="primary" disabled={!name.trim()}>
+            Join
+          </button>
+        </form>
+        <p role="status">{error || problem}</p>
+      </main>
+    );
+  }
+
+  const me = seated ? view?.players[mine.seat] : undefined;
+
+  if (!view?.open || view.seat !== mine.seat) {
+    return (
+      <main>
+        <h1>{me ? `Hi ${me}!` : `Room ${code}`}</h1>
         <p>
           {problem ||
             (view?.open
               ? `${view.name} is answering. Get your guess ready!`
               : "Watch the TV. Your question will appear here on your turn.")}
         </p>
-        {known && (
-          <button className="quiet" onClick={() => choose("")}>
-            Not {me}?
+        {me && (
+          <button className="quiet" onClick={() => setEditing(true)}>
+            Change name
           </button>
         )}
       </main>

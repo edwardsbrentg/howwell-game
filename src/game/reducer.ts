@@ -33,6 +33,7 @@ export type Action =
       usePhones: boolean;
     }
   | { type: "begin" }
+  | { type: "names"; names: (string | null)[] }
   | { type: "answer"; turnKey: string; text: string }
   | { type: "reveal" }
   | { type: "skip" }
@@ -80,6 +81,21 @@ export function reducer(state: GameState, action: Action): GameState {
       return state.phase === "lobby"
         ? { ...state, phase: "answering" }
         : state;
+    case "names": {
+      if (state.phase !== "lobby") return state;
+      // Number duplicates so the scoreboard stays readable.
+      const used: string[] = [];
+      const players = state.players.map((p, i) => {
+        const base = action.names[i] ?? `Player ${i + 1}`;
+        let name = base;
+        for (let k = 2; used.includes(name); k++) name = `${base} ${k}`;
+        used.push(name);
+        return { ...p, name };
+      });
+      return players.every((p, i) => p.name === state.players[i].name)
+        ? state
+        : { ...state, players };
+    }
     case "answer":
       return state.phase === "answering" &&
         action.turnKey === turnKeyOf(state) &&

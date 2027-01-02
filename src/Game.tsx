@@ -15,7 +15,7 @@ function Join({ code }: { code: string }) {
     <div className="row">
       <QRCodeSVG value={url} size={220} marginSize={2} />
       <p>
-        Scan once to join, then tap your name
+        Scan once to join, then enter your name
         <br />
         <small>{url}</small>
       </p>
@@ -37,9 +37,9 @@ function Lobby({
         <p>Connecting… you can also start now and use paper.</p>
       )}
       <ul className="scores">
-        {state.players.map((p) => (
+        {state.players.map((p, i) => (
           <li key={p.id}>
-            {p.name} {room.joined.includes(p.name) ? "✔" : "…"}
+            {p.name} {room.joined[i] ? "✔" : "…"}
           </li>
         ))}
       </ul>
@@ -48,7 +48,9 @@ function Lobby({
         autoFocus
         onClick={() => dispatch({ type: "begin" })}
       >
-        Start questions
+        {state.players.every((_, i) => room.joined[i])
+          ? "Start questions"
+          : "Start without everyone"}
       </button>
     </>
   );
